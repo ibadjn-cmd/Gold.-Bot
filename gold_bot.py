@@ -44,15 +44,26 @@ if now.hour in SESSIONS and now.minute < 15:
     open_p, close_p = float(kl[0][1]), float(kl[-1][4])
     change = (close_p - open_p) / open_p * 100
 
+    high = max(float(x[2]) for x in kl)
+    low = min(float(x[3]) for x in kl)
+    risk = max((high - low) * 0.5, close_p * 0.001)
+
     if s_pct >= 55 and change > 0:
         signal = "BUY"
+        sl, tp = close_p - risk, close_p + risk * 2
     elif s_pct <= 45 and change < 0:
         signal = "SELL"
+        sl, tp = close_p + risk, close_p - risk * 2
     else:
         signal = "WAIT"
 
-    send(f"{session} SESSION OPEN\n"
-         f"Price: ${close_p:,.2f}\n"
-         f"Last 8h change: {change:+.2f}%\n"
-         f"Buyers: {s_pct:.0f}%  Sellers: {100 - s_pct:.0f}%\n"
-         f"SIGNAL: {signal}")
+    text = (f"{session} SESSION OPEN\n"
+            f"Price: ${close_p:,.2f}\n"
+            f"Last 8h change: {change:+.2f}%\n"
+            f"Buyers: {s_pct:.0f}%  Sellers: {100 - s_pct:.0f}%\n"
+            f"SIGNAL: {signal}")
+    if signal != "WAIT":
+        text += (f"\nEntry: ${close_p:,.2f}"
+                 f"\nTP: ${tp:,.2f}"
+                 f"\nSL: ${sl:,.2f}")
+    send(text)
